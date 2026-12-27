@@ -29,7 +29,7 @@ export const SubscriptionModal: React.FC<SubscriptionModalProps> = ({
   );
   const [checkoutStep, setCheckoutStep] = useState<'plans' | 'payment' | 'cancel_confirm'>('plans');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking'>('upi');
-  const [upiId, setUpiId] = useState<string>('manasa@okhdfcbank');
+  const [upiId, setUpiId] = useState<string>('demo@upi');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [cancelReason, setCancelReason] = useState<string>('Cost too high');
 

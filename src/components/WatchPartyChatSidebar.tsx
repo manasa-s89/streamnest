@@ -42,7 +42,7 @@ interface WatchPartyChatSidebarProps {
 export const WatchPartyChatSidebar: React.FC<WatchPartyChatSidebarProps> = ({
   partyId,
   currentUserId = 'CUST-84920',
-  currentUserName = 'Manasa Sharma',
+  currentUserName = 'Demo User',
   messages,
   participants,
   onSendMessage,

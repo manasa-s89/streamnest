@@ -32,6 +32,7 @@ export interface ChurnPredictionResult {
   churn_probability_pct: string;
   risk_tier: 'Critical' | 'High' | 'Moderate' | 'Low';
   predicted_churn: boolean;
+  source: 'live' | 'heuristic';
   top_risk_drivers?: Array<{ feature: string; impact: number }>;
   top_protective_factors?: Array<{ feature: string; impact: number }>;
   suggested_interventions?: Array<{ title: string; urgency: string; description: string }>;
@@ -39,142 +40,190 @@ export interface ChurnPredictionResult {
 }
 
 /**
- * Standard dollar pricing based on OTT subscription tier
+ * Unified OTT plan pricing table (in ₹ INR)
  */
 export const TIER_MONTHLY_PRICES: Record<'Basic' | 'Standard' | 'Premium', number> = {
-  Basic: 8.99,
-  Standard: 14.99,
-  Premium: 20.99,
+  Basic: 99,
+  Standard: 199,
+  Premium: 299,
 };
+
+export const PLAN_PRICING = TIER_MONTHLY_PRICES;
+
+export function parseNumberWithDefault(val: unknown, fallback: number): number {
+  if (val === null || val === undefined || val === '') return fallback;
+  const num = typeof val === 'number' ? val : Number(val);
+  return Number.isNaN(num) ? fallback : num;
+}
 
 export const STREAMNEST_SUBSCRIBERS: SubscriberMetrics[] = [
   {
     customer_id: 'CUST-84920',
-    name: 'Manasa Sharma',
-    email: 'manasas99577@gmail.com',
+    name: 'Demo User',
+    email: 'demo@example.com',
     subscription_plan: 'Standard',
-    monthly_price: 14.99,
+    plan: 'Standard',
+    monthly_price: 199,
     watch_hours_last_30_days: 18.5,
     days_since_last_watch: 10,
+    inactivity_days: 10,
     number_of_devices: 2,
     number_of_profiles: 3,
     downloads_count: 2,
     customer_support_tickets: 0,
+    support_tickets: 0,
     payment_failures: 0,
+    payment_declines: 0,
     free_trial_converted: 'Yes',
     tenure_months: 8,
+    tenure: 8,
   },
   {
     customer_id: 'CUST-39184',
     name: 'Vikram Malhotra',
     email: 'vikram.m@streamnest.in',
     subscription_plan: 'Premium',
-    monthly_price: 20.99,
+    plan: 'Premium',
+    monthly_price: 299,
     watch_hours_last_30_days: 55.0,
     days_since_last_watch: 2,
+    inactivity_days: 2,
     number_of_devices: 4,
     number_of_profiles: 2,
     downloads_count: 8,
     customer_support_tickets: 0,
+    support_tickets: 0,
     payment_failures: 0,
+    payment_declines: 0,
     free_trial_converted: 'Yes',
     tenure_months: 9,
+    tenure: 9,
   },
   {
     customer_id: 'CUST-55209',
     name: 'Ananya Verma',
     email: 'ananya.v@streamnest.in',
     subscription_plan: 'Basic',
-    monthly_price: 8.99,
+    plan: 'Basic',
+    monthly_price: 99,
     watch_hours_last_30_days: 2.5,
     days_since_last_watch: 28,
+    inactivity_days: 28,
     number_of_devices: 1,
     number_of_profiles: 1,
     downloads_count: 0,
     customer_support_tickets: 3,
+    support_tickets: 3,
     payment_failures: 1,
+    payment_declines: 1,
     free_trial_converted: 'No',
     tenure_months: 6,
+    tenure: 6,
   },
   {
     customer_id: 'CUST-77102',
     name: 'Rohan Mehra',
     email: 'rohan.mehra@example.com',
     subscription_plan: 'Basic',
-    monthly_price: 8.99,
+    plan: 'Basic',
+    monthly_price: 99,
     watch_hours_last_30_days: 0.8,
     days_since_last_watch: 42,
+    inactivity_days: 42,
     number_of_devices: 1,
     number_of_profiles: 1,
     downloads_count: 0,
     customer_support_tickets: 4,
+    support_tickets: 4,
     payment_failures: 2,
+    payment_declines: 2,
     free_trial_converted: 'No',
     tenure_months: 2,
+    tenure: 2,
   },
   {
     customer_id: 'CUST-92811',
     name: 'Pooja Rao',
     email: 'pooja.rao@example.com',
     subscription_plan: 'Standard',
-    monthly_price: 14.99,
+    plan: 'Standard',
+    monthly_price: 199,
     watch_hours_last_30_days: 22.4,
     days_since_last_watch: 5,
+    inactivity_days: 5,
     number_of_devices: 2,
     number_of_profiles: 2,
     downloads_count: 3,
     customer_support_tickets: 1,
+    support_tickets: 1,
     payment_failures: 0,
+    payment_declines: 0,
     free_trial_converted: 'Yes',
     tenure_months: 7,
+    tenure: 7,
   },
   {
     customer_id: 'CUST-10482',
     name: 'Deepak Kumar',
     email: 'deepak.k@example.com',
     subscription_plan: 'Premium',
-    monthly_price: 20.99,
+    plan: 'Premium',
+    monthly_price: 299,
     watch_hours_last_30_days: 42.0,
     days_since_last_watch: 3,
+    inactivity_days: 3,
     number_of_devices: 4,
     number_of_profiles: 4,
     downloads_count: 6,
     customer_support_tickets: 0,
+    support_tickets: 0,
     payment_failures: 0,
+    payment_declines: 0,
     free_trial_converted: 'Yes',
     tenure_months: 14,
+    tenure: 14,
   },
   {
     customer_id: 'CUST-63914',
     name: 'Sneha Patel',
     email: 'sneha.patel@example.com',
     subscription_plan: 'Basic',
-    monthly_price: 8.99,
+    plan: 'Basic',
+    monthly_price: 99,
     watch_hours_last_30_days: 1.2,
     days_since_last_watch: 35,
+    inactivity_days: 35,
     number_of_devices: 1,
     number_of_profiles: 1,
     downloads_count: 0,
     customer_support_tickets: 2,
+    support_tickets: 2,
     payment_failures: 1,
+    payment_declines: 1,
     free_trial_converted: 'No',
     tenure_months: 3,
+    tenure: 3,
   },
   {
     customer_id: 'CUST-48201',
     name: 'Karthik Nair',
     email: 'karthik.n@example.com',
     subscription_plan: 'Standard',
-    monthly_price: 14.99,
+    plan: 'Standard',
+    monthly_price: 199,
     watch_hours_last_30_days: 31.5,
     days_since_last_watch: 1,
+    inactivity_days: 1,
     number_of_devices: 2,
     number_of_profiles: 2,
     downloads_count: 5,
     customer_support_tickets: 0,
+    support_tickets: 0,
     payment_failures: 0,
+    payment_declines: 0,
     free_trial_converted: 'Yes',
     tenure_months: 11,
+    tenure: 11,
   },
 ];
 
@@ -194,7 +243,6 @@ export function calculateSubscriberMetrics(
   // 1. Calculate watch hours in last 30 days
   let totalMinutesWatched = 0;
 
-  // From viewing history
   history.forEach(item => {
     const itemDate = new Date(item.watchedAt).getTime();
     if (itemDate >= thirtyDaysAgo) {
@@ -202,18 +250,16 @@ export function calculateSubscriberMetrics(
     }
   });
 
-  // Also include telemetry ticks if not covered in history
   const tickEvents = telemetryEvents.filter(
     e => e.eventType === 'watch_progress_tick' && new Date(e.timestamp).getTime() >= thirtyDaysAgo
   );
   if (totalMinutesWatched === 0 && tickEvents.length > 0) {
-    totalMinutesWatched = tickEvents.length * 0.5; // ~30s per tick
+    totalMinutesWatched = tickEvents.length * 0.5;
   }
 
-  // Base fallback if mock data is compact (ensure realistic representative watch hours)
   let watchHours = Number((totalMinutesWatched / 60).toFixed(1));
   if (watchHours === 0) {
-    watchHours = 18.5; // default representative active stream hours
+    watchHours = 18.5;
   }
 
   // 2. Calculate days since last watch
@@ -245,7 +291,7 @@ export function calculateSubscriberMetrics(
 
   // 3. Plan & pricing
   const planTier = (customer.subscription?.tier === 'none' ? 'Basic' : customer.subscription?.tier || 'Standard') as 'Basic' | 'Standard' | 'Premium';
-  const monthlyPrice = TIER_MONTHLY_PRICES[planTier] || 14.99;
+  const monthlyPrice = customer.subscription?.price || TIER_MONTHLY_PRICES[planTier] || 199;
 
   // 4. Tenure in months
   const joinedDate = customer.joinedAt ? new Date(customer.joinedAt).getTime() : now - 180 * 24 * 60 * 60 * 1000;
@@ -261,26 +307,29 @@ export function calculateSubscriberMetrics(
 
   return {
     customer_id: customer.id || 'CUST-84920',
-    name: customer.name || 'Member',
-    email: customer.email || '',
+    name: customer.name || 'Demo User',
+    email: customer.email || 'demo@example.com',
     subscription_plan: planTier,
+    plan: planTier,
     monthly_price: monthlyPrice,
     watch_hours_last_30_days: watchHours,
     days_since_last_watch: daysInactive,
+    inactivity_days: daysInactive,
     number_of_devices: numberOfDevices,
     number_of_profiles: numberOfProfiles,
     downloads_count: customer.subscription?.offlineDownloads ? 3 : 0,
     customer_support_tickets: supportTickets,
+    support_tickets: supportTickets,
     payment_failures: paymentFailures,
+    payment_declines: paymentFailures,
     free_trial_converted: 'Yes',
     tenure_months: tenureMonths,
+    tenure: tenureMonths,
   };
 }
 
 /**
  * Generate CSV formatted for the Churn CRM Batch CSV tab
- * Expected exact columns:
- * customer_id,tenure,plan,monthly_price,watch_hours_last_30_days,inactivity_days,support_tickets,payment_declines
  */
 export function generateBatchCsvText(subscribers: SubscriberMetrics[]): string {
   const headers = [
@@ -296,13 +345,13 @@ export function generateBatchCsvText(subscribers: SubscriberMetrics[]): string {
 
   const rows = subscribers.map(s => [
     s.customer_id,
-    s.tenure ?? s.tenure_months ?? 0,
+    parseNumberWithDefault(s.tenure ?? s.tenure_months, 0),
     s.plan ?? s.subscription_plan ?? 'Basic',
-    (typeof s.monthly_price === 'number' ? s.monthly_price : Number(s.monthly_price) || 0).toFixed(2),
-    (typeof s.watch_hours_last_30_days === 'number' ? s.watch_hours_last_30_days : Number(s.watch_hours_last_30_days) || 0).toFixed(1),
-    s.inactivity_days ?? s.days_since_last_watch ?? 0,
-    s.support_tickets ?? s.customer_support_tickets ?? 0,
-    s.payment_declines ?? s.payment_failures ?? 0,
+    parseNumberWithDefault(s.monthly_price, 99).toFixed(2),
+    parseNumberWithDefault(s.watch_hours_last_30_days, 0).toFixed(1),
+    parseNumberWithDefault(s.inactivity_days ?? s.days_since_last_watch, 0),
+    parseNumberWithDefault(s.support_tickets ?? s.customer_support_tickets, 0),
+    parseNumberWithDefault(s.payment_declines ?? s.payment_failures, 0),
   ].join(','));
 
   return [headers.join(','), ...rows].join('\n');
@@ -326,15 +375,14 @@ export function triggerCsvDownload(csvContent: string, filename = 'churn_subscri
 
 /**
  * Client-side heuristic ML inference fallback
- * Provides immediate OTT engagement-based churn predictions if the cloud CRM is unreachable.
  */
 export function computeClientHeuristicChurn(metrics: SubscriberMetrics): ChurnPredictionResult {
-  const planVal = metrics.plan || metrics.subscription_plan || 'Standard';
-  const tenureVal = Number(metrics.tenure ?? metrics.tenure_months ?? 8);
-  const inactiveVal = Number(metrics.inactivity_days ?? metrics.days_since_last_watch ?? 10);
-  const supportVal = Number(metrics.support_tickets ?? metrics.customer_support_tickets ?? 0);
-  const paymentVal = Number(metrics.payment_declines ?? metrics.payment_failures ?? 0);
-  const watchHoursVal = Number(metrics.watch_hours_last_30_days) || 18.5;
+  const planVal = metrics.plan ?? metrics.subscription_plan ?? 'Standard';
+  const tenureVal = parseNumberWithDefault(metrics.tenure ?? metrics.tenure_months, 8);
+  const inactiveVal = parseNumberWithDefault(metrics.inactivity_days ?? metrics.days_since_last_watch, 10);
+  const supportVal = parseNumberWithDefault(metrics.support_tickets ?? metrics.customer_support_tickets, 0);
+  const paymentVal = parseNumberWithDefault(metrics.payment_declines ?? metrics.payment_failures, 0);
+  const watchHoursVal = parseNumberWithDefault(metrics.watch_hours_last_30_days, 18.5);
 
   const churnScore = Math.min(
     0.95,
@@ -356,6 +404,7 @@ export function computeClientHeuristicChurn(metrics: SubscriberMetrics): ChurnPr
     churn_probability_pct: `${Math.round(churnScore * 100)}%`,
     risk_tier: riskTier,
     predicted_churn: churnScore >= 0.5,
+    source: 'heuristic',
     top_risk_drivers: [
       { feature: 'watch_hours_last_30_days', impact: Number((0.85 * (1 - Math.min(1, watchHoursVal / 40))).toFixed(2)) },
       { feature: 'days_since_last_watch', impact: Number((0.55 * Math.min(1, inactiveVal / 30)).toFixed(2)) },
@@ -383,43 +432,46 @@ export async function predictChurnDirect(
   metrics: SubscriberMetrics,
   baseUrl = CHURN_CRM_BASE_URL
 ): Promise<ChurnPredictionResult> {
-  const planVal = metrics.plan || metrics.subscription_plan || 'Standard';
-  const tenureVal = metrics.tenure ?? metrics.tenure_months ?? 8;
-  const inactiveVal = metrics.inactivity_days ?? metrics.days_since_last_watch ?? 10;
-  const supportVal = metrics.support_tickets ?? metrics.customer_support_tickets ?? 0;
-  const paymentVal = metrics.payment_declines ?? metrics.payment_failures ?? 0;
+  const planVal = metrics.plan ?? metrics.subscription_plan ?? 'Standard';
+  const tenureVal = parseNumberWithDefault(metrics.tenure ?? metrics.tenure_months, 8);
+  const inactiveVal = parseNumberWithDefault(metrics.inactivity_days ?? metrics.days_since_last_watch, 10);
+  const supportVal = parseNumberWithDefault(metrics.support_tickets ?? metrics.customer_support_tickets, 0);
+  const paymentVal = parseNumberWithDefault(metrics.payment_declines ?? metrics.payment_failures, 0);
+  const watchHoursVal = parseNumberWithDefault(metrics.watch_hours_last_30_days, 18.5);
+  const monthlyPriceVal = parseNumberWithDefault(metrics.monthly_price, 199);
+  const devicesVal = parseNumberWithDefault(metrics.number_of_devices, 2);
+  const profilesVal = parseNumberWithDefault(metrics.number_of_profiles, 3);
+  const downloadsVal = parseNumberWithDefault(metrics.downloads_count, 2);
 
   const payload = {
     customer_id: metrics.customer_id,
     subscription_plan: planVal,
-    monthly_price: Number(metrics.monthly_price) || 14.99,
-    tenure_months: Number(tenureVal),
-    free_trial_converted: metrics.free_trial_converted || 'Yes',
-    watch_hours_last_30_days: Number(metrics.watch_hours_last_30_days) || 18.5,
-    days_since_last_watch: Number(inactiveVal),
-    customer_support_tickets: Number(supportVal),
-    payment_failures: Number(paymentVal),
-    number_of_devices: Number(metrics.number_of_devices) || 2,
-    number_of_profiles: Number(metrics.number_of_profiles) || 3,
-    downloads_count: Number(metrics.downloads_count) || 2,
+    monthly_price: monthlyPriceVal,
+    tenure_months: tenureVal,
+    free_trial_converted: metrics.free_trial_converted ?? 'Yes',
+    watch_hours_last_30_days: watchHoursVal,
+    days_since_last_watch: inactiveVal,
+    customer_support_tickets: supportVal,
+    payment_failures: paymentVal,
+    number_of_devices: devicesVal,
+    number_of_profiles: profilesVal,
+    downloads_count: downloadsVal,
   };
 
   const cleanBaseUrl = (baseUrl || CHURN_CRM_BASE_URL).trim().replace(/\/$/, '');
 
-  // 1. Try server-side proxy route first (/api/crm/predict)
+  // 1. Try server-side proxy route first (/api/crm/predict) - no client-supplied target URLs
   try {
-    const proxyQuery = cleanBaseUrl ? `?targetUrl=${encodeURIComponent(cleanBaseUrl)}` : '';
     const proxyController = new AbortController();
     const proxyTimeout = setTimeout(() => proxyController.abort(), 6000);
 
-    const proxyRes = await fetch(`/api/crm/predict${proxyQuery}`, {
+    const proxyRes = await fetch('/api/crm/predict', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
-        'X-CRM-Target-URL': cleanBaseUrl,
       },
-      body: JSON.stringify({ ...payload, targetUrl: cleanBaseUrl }),
+      body: JSON.stringify(payload),
       signal: proxyController.signal,
     });
     clearTimeout(proxyTimeout);
@@ -427,14 +479,17 @@ export async function predictChurnDirect(
     if (proxyRes.ok) {
       const data = await proxyRes.json();
       if (data && (typeof data.churn_probability === 'number' || data.risk_tier)) {
-        return data as ChurnPredictionResult;
+        return {
+          ...data,
+          source: data.source || 'live',
+        } as ChurnPredictionResult;
       }
     }
   } catch (proxyErr) {
     console.warn('Server proxy /api/crm/predict bypassed, attempting direct fetch:', proxyErr);
   }
 
-  // 2. Fallback to direct client-side fetch (with mode: 'cors')
+  // 2. Fallback to direct client-side fetch (with mode: 'cors') using cleanBaseUrl directly
   try {
     const directController = new AbortController();
     const directTimeout = setTimeout(() => directController.abort(), 8000);
@@ -454,7 +509,10 @@ export async function predictChurnDirect(
     if (res.ok) {
       const data = await res.json();
       if (data && (typeof data.churn_probability === 'number' || data.risk_tier)) {
-        return data as ChurnPredictionResult;
+        return {
+          ...data,
+          source: 'live',
+        } as ChurnPredictionResult;
       }
     }
   } catch (directErr) {
@@ -462,7 +520,6 @@ export async function predictChurnDirect(
   }
 
   // 3. Fallback Heuristic Model: Instant offline / engagement-based inference calculation
+  console.warn('Churn ML remote inference failed or unavailable, falling back to local heuristic estimation.');
   return computeClientHeuristicChurn(metrics);
 }
-
-

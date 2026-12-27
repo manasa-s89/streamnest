@@ -18,6 +18,7 @@ import {
   MessageSquare,
   Share2,
   Radio,
+  AlertCircle,
 } from 'lucide-react';
 import { ContentItem, Episode } from '../types/streamnest.ts';
 import { Customer } from '../types/user.ts';
@@ -86,6 +87,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
   const [partyParticipants, setPartyParticipants] = useState<WatchPartyParticipant[]>([]);
   const [partyMessages, setPartyMessages] = useState<WatchPartyMessage[]>([]);
   const [isWsConnected, setIsWsConnected] = useState<boolean>(false);
+  const [watchPartyError, setWatchPartyError] = useState<string | null>(null);
   const [showPartyStartModal, setShowPartyStartModal] = useState<boolean>(false);
   const [partyCodeInput, setPartyCodeInput] = useState<string>('');
 
@@ -168,6 +170,11 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
 
     const unsubConn = watchPartyService.on('connection_change', (conn: boolean) => {
       setIsWsConnected(conn);
+      if (conn) setWatchPartyError(null);
+    });
+
+    const unsubError = watchPartyService.on('connection_error', (msg: string) => {
+      setWatchPartyError(msg);
     });
 
     return () => {
@@ -177,6 +184,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
       unsubJoin();
       unsubLeave();
       unsubConn();
+      unsubError();
       watchPartyService.leave();
     };
   }, [partyId, isPartyActive]);
@@ -340,6 +348,7 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
     setPartyId(null);
     setIsPartyActive(false);
     setIsChatSidebarOpen(false);
+    setWatchPartyError(null);
   };
 
   const progressPercent = Math.min(100, (currentTime / totalDurationSeconds) * 100);
@@ -444,6 +453,12 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
             {/* Real-time Watch Party Button */}
             {isPartyActive ? (
               <div className="flex items-center gap-1.5 bg-emerald-950/80 border border-emerald-500/40 p-1 rounded-xl">
+                {watchPartyError && (
+                  <span className="text-[11px] font-semibold text-amber-300 bg-amber-950/90 px-2.5 py-1 rounded-lg border border-amber-500/50 flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-400" />
+                    <span>{watchPartyError}</span>
+                  </span>
+                )}
                 <button
                   onClick={() => setIsChatSidebarOpen(!isChatSidebarOpen)}
                   className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md shadow-amber-500/20"
@@ -532,6 +547,13 @@ export const PlayerModal: React.FC<PlayerModalProps> = ({
               <p className="text-xs text-slate-600 leading-relaxed mb-5">
                 Watch <strong className="text-slate-900">{item.title}</strong> together in perfect real-time sync with friends. Playback events (play, pause, scrub) and messages synchronize instantly.
               </p>
+
+              {(watchPartyError || watchPartyService.errorMessage) && (
+                <div className="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span className="font-semibold">{watchPartyError || watchPartyService.errorMessage}</span>
+                </div>
+              )}
 
               {/* Start new */}
               <button

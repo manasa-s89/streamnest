@@ -53,6 +53,10 @@ export const CrmIntegrationDrawer: React.FC<CrmIntegrationDrawerProps> = ({
   });
   const [isTesting, setIsTesting] = useState<boolean>(false);
   const [isRetrying, setIsRetrying] = useState<boolean>(false);
+  const [flushFeedback, setFlushFeedback] = useState<{
+    type: 'success' | 'info' | 'error';
+    message: string;
+  } | null>(null);
   const [expandedEventId, setExpandedEventId] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<'churniq' | 'stream' | 'contract' | 'flask_code'>('churniq');
@@ -93,15 +97,48 @@ export const CrmIntegrationDrawer: React.FC<CrmIntegrationDrawerProps> = ({
 
   const handleRetryPending = async () => {
     setIsRetrying(true);
-    await crmTelemetry.flushPendingEvents();
-    setEvents(crmTelemetry.getStoredEvents());
-    setIsRetrying(false);
+    setFlushFeedback(null);
+    try {
+      const result = await crmTelemetry.flushPendingDetailed();
+      const latest = crmTelemetry.getStoredEvents();
+      setEvents(latest);
+
+      if (result.attempted === 0) {
+        setFlushFeedback({
+          type: 'info',
+          message:
+            latest.length === 0
+              ? 'No pending events to flush. Watch a title, toggle your watchlist, or change a plan to record events.'
+              : `All ${latest.length} recorded event${latest.length === 1 ? ' is' : 's are'} already dispatched.`,
+        });
+      } else if (result.failed === 0) {
+        setFlushFeedback({
+          type: 'success',
+          message: `Flushed ${result.flushed} pending event${result.flushed === 1 ? '' : 's'} to CRM.`,
+        });
+      } else {
+        setFlushFeedback({
+          type: 'error',
+          message: `Flushed ${result.flushed}/${result.attempted} event${result.attempted === 1 ? '' : 's'}. ${result.failed} failed${result.lastError ? `: ${result.lastError}` : '.'}`,
+        });
+      }
+    } catch (err: any) {
+      setFlushFeedback({
+        type: 'error',
+        message: err?.message || 'Failed to flush pending telemetry events.',
+      });
+    } finally {
+      setIsRetrying(false);
+    }
   };
 
   const handleClearEvents = () => {
     crmTelemetry.clearEvents();
     setEvents([]);
+    setFlushFeedback(null);
   };
+
+  const pendingCount = events.filter(e => !e.dispatchedToCrm).length;
 
   const handleCopyJson = () => {
     navigator.clipboard.writeText(JSON.stringify(events, null, 2));
@@ -343,7 +380,7 @@ if __name__ == '__main__':
                     </span>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                    {liveMetrics.subscription_plan} Plan (${liveMetrics.monthly_price}/mo)
+                    {liveMetrics.subscription_plan} Plan (₹{liveMetrics.monthly_price}/mo)
                   </span>
                 </div>
 
@@ -413,20 +450,30 @@ if __name__ == '__main__':
               {predictionResult && (
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <span className="font-bold text-slate-900 text-xs">ML Inference Prediction Result:</span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        predictionResult.risk_tier === 'Critical'
-                          ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                          : predictionResult.risk_tier === 'High'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                          : predictionResult.risk_tier === 'Moderate'
-                          ? 'bg-sky-100 text-sky-800 border border-sky-300'
-                          : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                      }`}
-                    >
-                      {predictionResult.risk_tier} Risk
-                    </span>
+                    <div>
+                      <span className="font-bold text-slate-900 text-xs block">ML Inference Prediction Result:</span>
+                      <span className="text-[10px] text-slate-500 font-mono">Logistic Regression • 92.3% AUC</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      {predictionResult.source === 'heuristic' && (
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                          Estimated (offline)
+                        </span>
+                      )}
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          predictionResult.risk_tier === 'Critical'
+                            ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                            : predictionResult.risk_tier === 'High'
+                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                            : predictionResult.risk_tier === 'Moderate'
+                            ? 'bg-sky-100 text-sky-800 border border-sky-300'
+                            : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                        }`}
+                      >
+                        {predictionResult.risk_tier} Risk
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-4">
@@ -454,7 +501,7 @@ if __name__ == '__main__':
                         />
                       </div>
                       <span className="text-[11px] text-slate-500 block">
-                        Evaluated via Logistic Regression model trained on OTT streaming engagement.
+                        Evaluated via Logistic Regression model (92.3% AUC) trained on OTT streaming engagement.
                       </span>
                     </div>
                   </div>
@@ -505,15 +552,26 @@ if __name__ == '__main__':
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-600">
                   Recorded in persistent store: <strong className="text-slate-900">{events.length} events</strong>
+                  {events.length > 0 && (
+                    <span className="ml-1.5 text-slate-500">
+                      ({pendingCount} pending)
+                    </span>
+                  )}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleRetryPending}
                     disabled={isRetrying}
-                    className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs flex items-center gap-1 cursor-pointer font-medium border border-slate-200"
+                    className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs flex items-center gap-1 cursor-pointer font-medium border border-slate-200"
                   >
                     <RefreshCw className={`w-3 h-3 ${isRetrying ? 'animate-spin' : ''}`} />
-                    <span>Flush Pending</span>
+                    <span>
+                      {isRetrying
+                        ? 'Flushing...'
+                        : pendingCount > 0
+                        ? `Flush Pending (${pendingCount})`
+                        : 'Flush Pending'}
+                    </span>
                   </button>
                   <button
                     onClick={handleCopyJson}
@@ -531,6 +589,29 @@ if __name__ == '__main__':
                   </button>
                 </div>
               </div>
+
+              {flushFeedback && (
+                <div
+                  className={`p-2.5 rounded-lg text-[11px] font-medium border flex items-start gap-2 ${
+                    flushFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : flushFeedback.type === 'error'
+                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      : 'bg-slate-50 border-slate-200 text-slate-600'
+                  }`}
+                >
+                  {flushFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle
+                      className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                        flushFeedback.type === 'error' ? 'text-amber-600' : 'text-slate-400'
+                      }`}
+                    />
+                  )}
+                  <span>{flushFeedback.message}</span>
+                </div>
+              )}
 
               <div className="space-y-2 max-h-[46vh] overflow-y-auto pr-1">
                 {events.length === 0 ? (
@@ -571,10 +652,16 @@ if __name__ == '__main__':
                               className={`text-[10px] px-2 py-0.5 rounded font-medium ${
                                 evt.dispatchedToCrm
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                  : evt.dispatchError
+                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
                                   : 'bg-slate-200 text-slate-700'
                               }`}
                             >
-                              {evt.dispatchedToCrm ? 'Dispatched' : 'Buffered Local'}
+                              {evt.dispatchedToCrm
+                                ? 'Dispatched'
+                                : evt.dispatchError
+                                ? 'Failed (Retry)'
+                                : 'Buffered Local'}
                             </span>
                             <span className="text-[10px] text-slate-500 font-mono">
                               {new Date(evt.timestamp).toLocaleTimeString()}

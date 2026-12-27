@@ -3,14 +3,14 @@ import { WatchProgress, ViewingHistoryItem } from '../types/streamnest.ts';
 
 export const INITIAL_CUSTOMER: Customer = {
   id: 'CUST-84920',
-  name: 'Manasa Sharma',
-  email: 'manasas99577@gmail.com',
-  phone: '+91 98765 43210',
+  name: 'Demo User',
+  email: 'demo@example.com',
+  phone: '+91 00000 00000',
   avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
   joinedAt: '2026-02-10T12:00:00Z',
   activeProfileId: 'prof-1',
   profiles: [
-    { id: 'prof-1', name: 'Manasa', avatarColor: '#7C3AED', isKids: false },
+    { id: 'prof-1', name: 'Demo', avatarColor: '#7C3AED', isKids: false },
     { id: 'prof-2', name: 'Family', avatarColor: '#3B82F6', isKids: false },
     { id: 'prof-3', name: 'Kids Zone', avatarColor: '#10B981', isKids: true },
   ],

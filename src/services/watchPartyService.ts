@@ -41,6 +41,7 @@ class WatchPartyService {
   private listeners: Map<string, Set<EventCallback>> = new Map();
 
   public isConnected: boolean = false;
+  public errorMessage: string | null = null;
 
   constructor() {
     this.listeners.set('party_state', new Set());
@@ -49,6 +50,7 @@ class WatchPartyService {
     this.listeners.set('participant_joined', new Set());
     this.listeners.set('participant_left', new Set());
     this.listeners.set('connection_change', new Set());
+    this.listeners.set('connection_error', new Set());
   }
 
   public on(event: string, callback: EventCallback) {
@@ -97,8 +99,17 @@ class WatchPartyService {
     }
 
     this.isConnecting = true;
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}/ws`;
+
+    // Read WebSocket endpoint from VITE_WS_URL, falling back to window.location.host/ws
+    const envWsUrl = (import.meta as any).env?.VITE_WS_URL;
+    const hasCustomWsUrl = Boolean(envWsUrl && typeof envWsUrl === 'string' && envWsUrl.trim());
+    let wsUrl: string;
+    if (hasCustomWsUrl) {
+      wsUrl = envWsUrl.trim();
+    } else {
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      wsUrl = `${protocol}//${window.location.host}/ws`;
+    }
 
     try {
       this.ws = new WebSocket(wsUrl);
@@ -106,6 +117,7 @@ class WatchPartyService {
       this.ws.onopen = () => {
         this.isConnected = true;
         this.isConnecting = false;
+        this.errorMessage = null;
         this.emit('connection_change', true);
         if (this.partyId) {
           this.sendJoinMessage(initialSeconds);
@@ -143,8 +155,12 @@ class WatchPartyService {
         this.isConnected = false;
         this.isConnecting = false;
         this.emit('connection_change', false);
-        // Attempt reconnection if party is still active
-        if (this.partyId) {
+
+        // If connection dropped and no custom WS URL is provided (e.g. serverless Vercel deployment)
+        if (!hasCustomWsUrl) {
+          this.errorMessage = 'Watch Party is unavailable in this deployment.';
+          this.emit('connection_error', this.errorMessage);
+        } else if (this.partyId) {
           clearTimeout(this.reconnectTimer);
           this.reconnectTimer = setTimeout(() => {
             if (this.partyId) this.connect();
@@ -154,12 +170,23 @@ class WatchPartyService {
 
       this.ws.onerror = () => {
         this.isConnected = false;
+        this.isConnecting = false;
+        const failureMsg = !hasCustomWsUrl
+          ? 'Watch Party is unavailable in this deployment.'
+          : 'Failed to connect to Watch Party server.';
+        this.errorMessage = failureMsg;
         this.emit('connection_change', false);
+        this.emit('connection_error', failureMsg);
       };
     } catch (e) {
       this.isConnecting = false;
       this.isConnected = false;
+      const failureMsg = !hasCustomWsUrl
+        ? 'Watch Party is unavailable in this deployment.'
+        : 'Failed to connect to Watch Party server.';
+      this.errorMessage = failureMsg;
       this.emit('connection_change', false);
+      this.emit('connection_error', failureMsg);
     }
   }
 
@@ -211,6 +238,7 @@ class WatchPartyService {
     this.currentContent = null;
     this.ws = null;
     this.isConnected = false;
+    this.errorMessage = null;
     this.emit('connection_change', false);
   }
 }

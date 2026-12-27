@@ -35,7 +35,6 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   const handleLogout = () => {
     crmTelemetry.recordEvent('user_logout', customer.id, {
       customer_id: customer.id,
-      email: customer.email,
       session_duration_minutes: 42,
     });
     onLogout();

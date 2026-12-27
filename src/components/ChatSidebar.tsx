@@ -31,7 +31,7 @@ export interface ChatSidebarProps {
 export const ChatSidebar: React.FC<ChatSidebarProps> = ({
   partyId,
   currentUserId = 'CUST-84920',
-  currentUserName = 'Manasa Sharma',
+  currentUserName = 'Demo User',
   currentUserAvatar,
   currentUserColor = '#EAB308',
   onClose,
